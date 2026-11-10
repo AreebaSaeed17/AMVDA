@@ -8,10 +8,17 @@
 // Every algorithm (baseline, RED, CHOKe, DRR, proposed) added later will inherit from this
 // so the simulator can run any of them with the same code
 
+// all funcs are virtual so that each inheriting algo implements its own version of policing
 class Policer {
 public:
-    virtual ~Policer() {
-    }
+   
+    // this function actually determines whether the pkt can be let through or dropped
+    // it takes a pkt as an input arg and based on each algo's implementation decides its action
     virtual bool admit(const Packet& p) = 0;     // true = accepted, false = dropped
+
+    // return the name of algo being implemented as a string output
     virtual std::string name() const = 0;
+
+
+    virtual ~Policer() {} // destructor
 };
