@@ -25,7 +25,7 @@ inline Metrics runSimulation(Policer& policer, std::vector<Packet> packets) {
 
     Metrics m;      // obj
 
-    // loop through the pkts    
+    // loop through the "sorted" pkts    
     // for each pkt, the policer will decide whether to admit it or not
     for (const Packet& p : packets) {
         bool accepted = policer.admit(p);
