@@ -81,8 +81,8 @@ inline PacketList genPulsing(std::mt19937& rng, double s, double e, double rate)
 }
 
 // Scenario 5: FLASH CROWD 
-        // a sudden surge of REAL users (isAttack = false!).
-        // A good defence must not punish these.
+        // a sudden surge of REAL users (isAttack = false!)
+        // A good defence must not punish these
 inline PacketList genFlashCrowd(std::mt19937& rng, double s, double e, double rate, uint32_t users) {
     return makeTraffic(rng, s, e, rate, CROWD_IP_BASE, users, false);
 }
@@ -108,13 +108,14 @@ inline PacketList buildScenario(const std::string& name, std::mt19937& rng, cons
     PacketList all = genLegit(rng, p.duration, p.legitRate);
     PacketList extra;
 
-    if (name == "none")           { /* background only */ }
+    if (name == "none")           { /* background traffic only */ }
     else if (name == "single")    extra = genSingleAttacker(rng, p.eventStart, p.eventEnd, p.attackRate);
     else if (name == "botnet")    extra = genBotnet(rng, p.eventStart, p.eventEnd, p.attackRate, p.bots);
     else if (name == "spoofed")   extra = genSpoofed(rng, p.eventStart, p.eventEnd, p.attackRate);
     else if (name == "pulsing")   extra = genPulsing(rng, p.eventStart, p.eventEnd, p.attackRate);
     else if (name == "flash")     extra = genFlashCrowd(rng, p.eventStart, p.eventEnd, p.attackRate, 2000);
     else if (name == "nat")       extra = genNat(rng, p.eventStart, p.eventEnd, p.attackRate / 5.0);
+    
     else throw std::runtime_error("unknown scenario: " + name);
 
     all.insert(all.end(), extra.begin(), extra.end());
