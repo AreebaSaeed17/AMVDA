@@ -22,7 +22,8 @@ inline Metrics runSimulation(Policer& policer, std::vector<Packet> packets) {
     
     // use the comparebytime func to sort pkts in arrival order
     std::sort(packets.begin(), packets.end(), compareByTime);
-    Metrics m;
+
+    Metrics m;      // obj
 
     // loop through the pkts    
     // for each pkt, the policer will decide whether to admit it or not
@@ -30,6 +31,8 @@ inline Metrics runSimulation(Policer& policer, std::vector<Packet> packets) {
         bool accepted = policer.admit(p);
         m.record(p, accepted);
     }
+    
+    // returns the metric obj with updated records
     return m;
 }
 
