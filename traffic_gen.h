@@ -103,11 +103,16 @@ struct ScenarioParams {
     uint32_t bots     = 500;    // botnet size
 };
 
-// this combines legitimate traffic with one chosen attack scenario before the simulation runs.
+// this combines legitimate traffic with one chosen attack scenario before the simulation runs
+// all = background traffic
+// extra = whatever event is happening
+
 inline PacketList buildScenario(const std::string& name, std::mt19937& rng, const ScenarioParams& p) {
+
     PacketList all = genLegit(rng, p.duration, p.legitRate);
     PacketList extra;
 
+    // based on type of traffic, append it to extra
     if (name == "none")           { /* background traffic only */ }
     else if (name == "single")    extra = genSingleAttacker(rng, p.eventStart, p.eventEnd, p.attackRate);
     else if (name == "botnet")    extra = genBotnet(rng, p.eventStart, p.eventEnd, p.attackRate, p.bots);
@@ -115,9 +120,31 @@ inline PacketList buildScenario(const std::string& name, std::mt19937& rng, cons
     else if (name == "pulsing")   extra = genPulsing(rng, p.eventStart, p.eventEnd, p.attackRate);
     else if (name == "flash")     extra = genFlashCrowd(rng, p.eventStart, p.eventEnd, p.attackRate, 2000);
     else if (name == "nat")       extra = genNat(rng, p.eventStart, p.eventEnd, p.attackRate / 5.0);
-    
     else throw std::runtime_error("unknown scenario: " + name);
 
+    // append extra to all
     all.insert(all.end(), extra.begin(), extra.end());
     return all;   
 }
+
+
+/* eg in a botnet scenario
+   
+    all = 
+    [
+    2000 pkts]
+
+    extra =
+    [
+    10000 botnet packets
+    ]
+
+        AFTER insert()
+
+        all =
+        [
+        2000 legitimate packets,
+        10000 botnet packets
+        ]
+        
+  */
