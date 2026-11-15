@@ -7,6 +7,10 @@ A Count-Min Sketch (CMS) is a probabilistic data structure that:
     it will determine how many times it has seen smth using fixed amount of memory no matter how many items 
 */
 
+// NOTE:
+    // this stores count per cell not count per ip
+    // if multiple ips get mapped or hashed to the same cell, thats collision and it fake increases the count
+    // hence the more rows and columns there are, the better
 #pragma once
 #include <vector>
 #include <cstdint>
