@@ -2,6 +2,7 @@
 // adding prior header files to the next headers
 #pragma once
 #include <string>
+#include <cstddef>
 #include "packet.h"
 
 // a policer is going to determine whether or not we let a pkt through
@@ -18,7 +19,8 @@ public:
 
     // return the name of algo being implemented as a string output
     virtual std::string name() const = 0;
-
+    virtual bool lastDropWasPolicy() const { return false; }
+    virtual size_t trackingMemoryBytes() const { return 0; }
 
     virtual ~Policer() {} // destructor
 };
