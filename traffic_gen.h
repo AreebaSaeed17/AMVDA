@@ -24,6 +24,7 @@ const uint32_t BOTNET_IP_BASE  = 10000;    // botnet:        10000 ..
 const uint32_t CROWD_IP_BASE   = 50000;    // flash crowd:   50000 ..
 const uint32_t SPOOF_IP_BASE   = 1000000;  // spoofed:       1000000 ..
 const uint32_t NAT_IP          = 7777;     // one shared IP behind a NAT
+const uint32_t LEGIT_USERS = 3000;  
 
 
 // creates packets
@@ -49,7 +50,7 @@ inline PacketList makeTraffic(std::mt19937& rng, double start, double end,
 
 // Normal background traffic for the whole run: 500 users.
 inline PacketList genLegit(std::mt19937& rng, double duration, double ratePps) {
-    return makeTraffic(rng, 0.0, duration, ratePps, LEGIT_IP_BASE, 500, false);
+    return makeTraffic(rng, 0.0, duration, ratePps, LEGIT_IP_BASE, LEGIT_USERS, false);
 }
 
 // Scenario 1: ONE IP sends a huge number of packets.
@@ -100,7 +101,7 @@ struct ScenarioParams {
     double eventStart = 5.0;    // when the attack / crowd begins
     double eventEnd   = 15.0;   // when it ends (so we can watch recovery)
     double attackRate = 1000.0; // packets/s during the event
-    uint32_t bots     = 500;    // botnet size
+    uint32_t bots     = 1000;    // botnet size
 };
 
 // this combines legitimate traffic with one chosen attack scenario before the simulation runs
