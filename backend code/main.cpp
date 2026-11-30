@@ -3,8 +3,9 @@
 // Real dataset:         ./sim --dataset file.csv [--max-packets N] [--stride N] [--add-legit RATE] [--lead-in SECONDS] ...
 // Scenarios: none single botnet spoofed pulsing flash nat
 //
+
 // Output files:  --out PREFIX  (summary + per-second CSVs)   --log PREFIX  (every packet's fate)
-// Common options: --leak R  --capacity C  --adaptive 0|1  --k K  --alpha A  --threshold T  --seed S
+// Common options: --leak R  --capacity C  --adaptive 0|1  --k K  --alpha A  --threshold T  --seed S --min-threshold --window --width --max-drop
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -69,9 +70,16 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(a, "--adaptive"))    pp.adaptive = std::atoi(v) != 0;
         else if (!std::strcmp(a, "--k"))           pp.k = std::atof(v);
         else if (!std::strcmp(a, "--alpha"))       pp.alpha = std::atof(v);
+        else if (!std::strcmp(a, "--min-threshold")) pp.minThreshold = std::atof(v);
+        else if (!std::strcmp(a, "--window"))        pp.windowSize   = std::atof(v);
+        else if (!std::strcmp(a, "--width"))         pp.width        = (size_t)std::atof(v);
+        else if (!std::strcmp(a, "--max-drop"))      pp.maxDropProb  = std::atof(v);
         else if (!std::strcmp(a, "--seed"))        seed = (unsigned)std::atoi(v);
         else { std::fprintf(stderr, "unknown option %s\n", a); return 1; }
     }
+    if (pp.windowSize <= 0)                       { std::fprintf(stderr, "--window must be > 0\n");     return 1; }
+    if (pp.width < 1)                             { std::fprintf(stderr, "--width must be >= 1\n");     return 1; }
+    if (pp.maxDropProb < 0 || pp.maxDropProb > 1) { std::fprintf(stderr, "--max-drop must be 0..1\n"); return 1; }
 
     std::mt19937 rng(seed);                       // same seed = same result every run
     PacketList packets;
