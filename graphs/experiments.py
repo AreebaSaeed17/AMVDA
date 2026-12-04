@@ -42,7 +42,7 @@ os.remove("results/ts_single_summary.csv") if os.path.exists("results/ts_single_
 os.remove("results/ts_botnet_summary.csv") if os.path.exists("results/ts_botnet_summary.csv") else None
 
 # the per-second files of the batch runs are overwritten every run and not needed
-for name in ["baseline", "proposed"]:
+for name in ["baseline", "proposed", "static", "red", "choke", "drr"]:
     p = "results/synthetic_%s_timeseries.csv" % name
     if os.path.exists(p):
         os.remove(p)

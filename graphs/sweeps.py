@@ -46,7 +46,8 @@ for value in SWEEPS[param]:
                     row["param"] = param
                     row["value"] = value
                     rows.append(row)
-            for name in ["_summary", "_baseline_timeseries", "_proposed_timeseries", "_static_timeseries"]:
+            for name in ["_summary", "_baseline_timeseries", "_proposed_timeseries", "_static_timeseries",
+                         "_red_timeseries", "_choke_timeseries", "_drr_timeseries"]:
                 if os.path.exists(tmp + name + ".csv"):
                     os.remove(tmp + name + ".csv")
     print("done:", param, value)
