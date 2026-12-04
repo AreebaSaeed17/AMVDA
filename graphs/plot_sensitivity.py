@@ -11,8 +11,8 @@ param = sys.argv[1]
 df = pd.read_csv("results/sens_%s.csv" % param)
 df["value"] = df["value"].astype(float)
 
-fig, axes = plt.subplots(1, 3, figsize=(12, 4), sharey=True)
-for ax, sc in zip(axes, ["single", "botnet", "nat"]):
+fig, axes = plt.subplots(1, 4, figsize=(16, 4), sharey=True)
+for ax, sc in zip(axes, ["none", "single", "botnet", "nat"]):
     for algo in ["baseline", "proposed"]:
         d = df[(df["label"] == sc) & (df["algorithm"] == algo)]
         g = d.groupby("value")["legit_throughput"]
