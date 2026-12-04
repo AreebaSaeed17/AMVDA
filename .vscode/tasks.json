@@ -1,0 +1,33 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build sim",
+      "type": "process",
+      "command": "g++",
+      "args": [
+        "-std=c++17", "-O2",
+        "${workspaceFolder}\\backend code\\main.cpp",
+        "-o", "${workspaceFolder}\\backend code\\output\\main.exe"
+      ],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": ["$gcc"]
+    },
+    {
+      "label": "run sim",
+      "type": "shell",
+      "command": "& \"${workspaceFolder}\\backend code\\output\\main.exe\" ${input:opts}",
+      "dependsOn": "build sim",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "opts",
+      "type": "promptString",
+      "description": "Options for the simulation",
+      "default": "--scenario botnet"
+    }
+  ]
+}

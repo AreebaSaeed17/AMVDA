@@ -15,6 +15,10 @@
 #include "simulator.h"
 #include "traffic_gen.h"
 #include "dataset_parser.h"
+#include "red.h"
+#include "static_limiter.h"
+#include "choke.h"
+#include "drr.h"
 
 // Run one policer, print every metric, and write the CSV files if asked.
 static void runOne(Policer& pol, const std::string& tag, const char* printLabel, const PacketList& packets,
@@ -50,6 +54,7 @@ int main(int argc, char** argv) {
     DatasetOptions dopt;
     ScenarioParams sp;
     ProposedParams pp;
+    StaticParams stp;
     pp.adaptive = true;                   // main uses the adaptive threshold by default
 
     // Read command-line options in pairs: --name value
@@ -74,6 +79,7 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(a, "--window"))        pp.windowSize   = std::atof(v);
         else if (!std::strcmp(a, "--width"))         pp.width        = (size_t)std::atof(v);
         else if (!std::strcmp(a, "--max-drop"))      pp.maxDropProb  = std::atof(v);
+        else if (!std::strcmp(a, "--static-limit")) stp.limit = std::atol(v);
         else if (!std::strcmp(a, "--seed"))        seed = (unsigned)std::atoi(v);
         else { std::fprintf(stderr, "unknown option %s\n", a); return 1; }
     }
@@ -132,5 +138,24 @@ int main(int argc, char** argv) {
     pp.leakRate = leakRate;
     ProposedPolicer proposed(pp);
     runOne(proposed, "proposed", "Proposed:", packets, label, seed, outPrefix, logPrefix);
+
+    RedParams rp;     rp.capacity = capacity; rp.leakRate = leakRate;
+    RedPolicer red(rp);
+    runOne(red, "red", "RED:", packets, label, seed, outPrefix, logPrefix);
+
+    stp.capacity = capacity;
+    stp.leakRate = leakRate;
+    StaticLimiter staticLim(stp);
+    runOne(staticLim, "static", "Static limiter:", packets, label, seed, outPrefix, logPrefix);
+    
+    ChokeParams cp;   cp.capacity = capacity; cp.leakRate = leakRate;
+    ChokePolicer choke(cp);
+    runOne(choke, "choke", "CHOKe:", packets, label, seed, outPrefix, logPrefix);
+
+    DrrParams dp;     dp.capacity = capacity; dp.leakRate = leakRate;
+    DrrPolicer drr(dp);
+    runOne(drr, "drr", "DRR:", packets, label, seed, outPrefix, logPrefix);
+
+
     return 0;
 }
