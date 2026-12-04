@@ -17,6 +17,9 @@ class ChokePolicer : public Policer {
     size_t minLen_;
     std::mt19937 rng_;
     bool lastPolicyDrop_ = false;
+    bool evicted_ = false;
+    uint32_t evictedIp_ = 0;
+    
 
 public:
     explicit ChokePolicer(const ChokeParams& p)
@@ -27,6 +30,7 @@ public:
     std::string name() const override { return "CHOKe"; }
 
     bool admit(const Packet& p) override {
+        evicted_ = false;
         lastPolicyDrop_ = false;
         q_.leak(p.time);
 
@@ -35,7 +39,8 @@ public:
             size_t idx = pick(rng_);                          // a random packet in the queue
             if (q_.q[idx] == p.srcIP) {                       // same source: drop both
                 q_.q.erase(q_.q.begin() + idx);
-                lastPolicyDrop_ = true;
+                evicted_ = true; evictedIp_ = p.srcIP;        // the matched packet was already in the queue
+                lastPolicyDrop_ = true;                       
                 return false;
             }
         }
@@ -43,5 +48,6 @@ public:
     }
 
     bool lastDropWasPolicy() const override { return lastPolicyDrop_; }
+    bool lastEvictedIP(uint32_t& ip) const override { ip = evictedIp_; return evicted_; }
     size_t trackingMemoryBytes() const override { return params_.capacity * sizeof(uint32_t); }
 };

@@ -13,8 +13,10 @@ df["value"] = df["value"].astype(float)
 
 fig, axes = plt.subplots(1, 4, figsize=(16, 4), sharey=True)
 for ax, sc in zip(axes, ["none", "single", "botnet", "nat"]):
-    for algo in ["baseline", "proposed"]:
+    for algo in ["baseline", "proposed", "static"]:
         d = df[(df["label"] == sc) & (df["algorithm"] == algo)]
+        if d.empty:
+            continue
         g = d.groupby("value")["legit_throughput"]
         mean = g.mean()
         n = g.count()

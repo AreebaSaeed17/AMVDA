@@ -20,6 +20,8 @@ public:
     // return the name of algo being implemented as a string output
     virtual std::string name() const = 0;
     virtual bool lastDropWasPolicy() const { return false; }
+    // If the last admit() threw out a packet that was ALREADY in the queue, return true and give its source IP.
+    virtual bool lastEvictedIP(uint32_t& ip) const { (void)ip; return false; }
     virtual size_t trackingMemoryBytes() const { return 0; }
 
     virtual ~Policer() {} // destructor

@@ -13,6 +13,7 @@ SWEEPS = {
     "capacity":      ["10", "25", "50", "100"],
     "leak":          ["150", "200", "300"],
     "alpha-tied":    ["0.1", "0.2", "0.3", "0.5", "0.7", "0.9"],
+    "static-limit":  ["1", "2", "3", "5", "10", "20"],
 }
 
 if len(sys.argv) < 2 or sys.argv[1] not in SWEEPS:
