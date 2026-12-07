@@ -47,6 +47,7 @@ int main(int argc, char** argv) {
     std::string scenario = "single", datasetPath;
     double leakRate = -1.0;               // -1 = not given (dataset mode then picks one)
     size_t capacity = 50;
+    long spreadAttackers = 0;
     unsigned seed = 42;
     double addLegit = 200.0;              // dataset mode: extra synthetic benign packets/s (0 = none)
     double leadIn = 10.0;                 // dataset mode: seconds of benign-only traffic BEFORE the dataset starts
@@ -81,7 +82,9 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(a, "--max-drop"))      pp.maxDropProb  = std::atof(v);
         else if (!std::strcmp(a, "--static-limit")) stp.limit = std::atol(v);
         else if (!std::strcmp(a, "--seed"))        seed = (unsigned)std::atoi(v);
-        else { std::fprintf(stderr, "unknown option %s\n", a); return 1; }
+        else if (!std::strcmp(a, "--spread-attackers")) spreadAttackers = std::atol(v);
+        else { std::fprintf(stderr, "unknown option %s\n", a); return 1; };
+        
     }
     if (pp.windowSize <= 0)                       { std::fprintf(stderr, "--window must be > 0\n");     return 1; }
     if (pp.width < 1)                             { std::fprintf(stderr, "--width must be >= 1\n");     return 1; }
@@ -99,6 +102,14 @@ int main(int argc, char** argv) {
         }
         if (dopt.stride < 1) { std::fprintf(stderr, "--stride must be >= 1\n"); return 1; }
         st.print();
+
+        if (spreadAttackers > 0) {
+        std::uniform_int_distribution<uint32_t> bot(0, (uint32_t)spreadAttackers - 1);
+        for (Packet& p : packets)
+            if (p.isAttack) p.srcIP = BOTNET_IP_BASE + bot(rng);
+        std::printf("spread the attack packets over %ld synthetic bot IPs (about %.1f pkt/s each)\n",
+                    spreadAttackers, st.duration > 0 ? st.attackPackets / st.duration / spreadAttackers : 0.0);
+}
 
         // The policer learns what "normal" looks like during its first few windows (warmup), so it
         // must see some normal traffic before the attack. We push the dataset back by `leadIn`

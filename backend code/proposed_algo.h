@@ -100,7 +100,7 @@ struct ProposedParams {
     double minThreshold  = 0.3;
     double avgRate       = 0.05;
     bool   cleanOnly     = true;
-    int    warmupWindows = 5;
+    double warmupSeconds = 5.0;
 };
 
 // inherit from the base policer class
@@ -217,8 +217,7 @@ public:
         return std::max(params_.minThreshold, params_.k * avgScore_);
     }
 
-    bool inWarmup() const { return params_.adaptive && windowsCompleted_ < params_.warmupWindows; }
-
+    bool inWarmup() const { return params_.adaptive && windowsCompleted_ * params_.windowSize < params_.warmupSeconds; }
     bool lastDropWasPolicy() const override { return lastPolicyDrop_; }
     size_t trackingMemoryBytes() const override {
         return (counts_.memoryCells() + scores_.memoryCells()) * sizeof(double);
