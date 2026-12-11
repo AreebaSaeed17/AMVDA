@@ -1,7 +1,0 @@
-label,algorithm,seed,legit_throughput,false_positive,attack_drop,mitigation_first_s,mitigation_mean_s,attackers_caught_pct,jain,memory_bytes,ns_per_packet
-spoofed,baseline,1,51.0000,49.0000,95.9720,-1.0000,-1.0000,0.00,0.552093,0,23.6
-spoofed,proposed,1,41.9500,58.0500,95.9680,1.0136,6.6769,46.28,0.465941,262144,218.4
-spoofed,red,1,51.1500,48.8500,96.0120,0.0140,4.9607,95.93,0.552089,0,59.2
-spoofed,static,1,51.0000,49.0000,95.9720,-1.0000,-1.0000,0.00,0.552093,41832,345.2
-spoofed,choke,1,51.0000,49.0000,95.9720,3.1070,5.1185,0.00,0.552093,200,48.3
-spoofed,drr,1,51.2500,48.7500,95.9820,-1.0000,-1.0000,0.00,0.553565,600,296.2
