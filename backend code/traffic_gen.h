@@ -89,9 +89,23 @@ inline PacketList genFlashCrowd(std::mt19937& rng, double s, double e, double ra
 }
 
 // Scenario 6: NAT
-        // one shared IP carries lots of REAL traffic (many people behind one address).
+// One shared public IP carries legitimate traffic from 50 distinct user sessions.
 inline PacketList genNat(std::mt19937& rng, double s, double e, double rate) {
-    return makeTraffic(rng, s, e, rate, NAT_IP, 1, false);
+    PacketList out;
+    long count = static_cast<long>(rate * (e - s));
+    std::uniform_real_distribution<double> timeDist(s, e);
+    std::uniform_int_distribution<uint16_t> portDist(1024, 1073); // 50 simulated NAT users
+    out.reserve(count);
+
+    for (long i = 0; i < count; ++i) {
+        Packet pkt;
+        pkt.time     = timeDist(rng);
+        pkt.srcIP    = NAT_IP;
+        pkt.isAttack = false;
+        pkt.dstPort  = portDist(rng);
+        out.push_back(pkt);
+    }
+    return out;
 }
 
 // ---- Scenario builder ---

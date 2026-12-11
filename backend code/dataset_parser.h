@@ -127,6 +127,7 @@ inline bool loadDataset(const std::string& path, const DatasetOptions& opt,
     std::vector<std::string> header = splitCSV(line);
 
     int cIP   = findColumn(header, {"source ip", "src ip"});
+    int cPort = findColumn(header, {"destination port", "dst port", "dport"});
     int cTime = findColumn(header, {"timestamp"});
     int cDur  = findColumn(header, {"flow duration"});
     int cPkts = findColumn(header, {"total fwd packets", "tot fwd pkts", "total fwd packet"});
@@ -162,8 +163,22 @@ inline bool loadDataset(const std::string& path, const DatasetOptions& opt,
         double dur = durUs > 0 ? durUs / 1e6 : 0.0;     // microseconds -> seconds
         long n = (long)npk;
 
-        for (long i = 0; i < n; ++i)                    // evenly spaced inside the flow
-            out.push_back(Packet{start + dur * i / n, ip, attack});
+        uint16_t dport = 0;
+        if (cPort >= 0 && cPort < (int)f.size()) {
+            double portVal = 0.0;
+            if (parseNumber(f[cPort], portVal) && portVal >= 0.0 && portVal <= 65535.0) {
+                dport = static_cast<uint16_t>(portVal);
+            }
+        }
+
+        for (long i = 0; i < n; ++i) {                  // evenly spaced inside the flow
+            Packet pkt;
+            pkt.time     = start + dur * i / n;
+            pkt.srcIP    = ip;
+            pkt.isAttack = attack;
+            pkt.dstPort  = dport;
+            out.push_back(pkt);
+        }
 
         (attack ? attackIPs : benignIPs).insert(ip);
         (attack ? st.attackPackets : st.benignPackets) += n;

@@ -6,4 +6,5 @@ struct Packet {
     bool     isAttack;  // ground-truth label 
                         // (the firewall can NOT look at this. 
                         // only the metrics use it to check if we dropped the right packets)
+    uint16_t dstPort = 0;   // destination port (0 if unspecified)
 };
