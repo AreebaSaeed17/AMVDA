@@ -1,13 +1,11 @@
 """
-experiments.py - runs all the experiments for the final report and saves CSV files in results/.
+experiments.py - runs the core experiments for the final report and saves CSV files in results/.
 
-Usage (from the project folder, after compiling sim.exe):
-    python experiments.py            # everything (takes a few minutes)
-    python experiments.py main       # only the 6-algorithm comparison (7 scenarios x 20 seeds)
-    python experiments.py series     # per-second data for two example runs (single, botnet)
-    python experiments.py static     # static limiter: sweep of the per-IP limit
+Usage:
+    python experiments.py            # runs main + series + memory
+    python experiments.py main       # 6-algorithm comparison (7 scenarios x 20 seeds)
+    python experiments.py series     # per-second recovery data (single, botnet)
     python experiments.py memory     # tracking memory as a spoofed flood grows
-Optional: put the path of the program last, e.g.  python experiments.py all path/to/sim.exe
 """
 import os
 import subprocess
@@ -16,8 +14,17 @@ import sys
 SCENARIOS = ["none", "single", "botnet", "spoofed", "pulsing", "flash", "nat"]
 TAGS = ["baseline", "proposed", "red", "static", "choke", "drr"]
 
+def find_exe():
+    if len(sys.argv) > 2:
+        return sys.argv[2]
+    name = "sim.exe" if os.name == "nt" else "sim"
+    for candidate in [name, os.path.join("..", name), os.path.join("backend code", name)]:
+        if os.path.isfile(candidate):
+            return candidate
+    return "./" + name
+
 part = sys.argv[1] if len(sys.argv) > 1 else "all"
-exe = sys.argv[2] if len(sys.argv) > 2 else ("sim.exe" if os.name == "nt" else "./sim")
+exe = find_exe()
 os.makedirs("results", exist_ok=True)
 
 
@@ -30,18 +37,16 @@ def run(args):
 
 
 def fresh(prefix):
-    """the program APPENDS rows to <prefix>_summary.csv, so start from an empty file"""
     p = prefix + "_summary.csv"
     if os.path.exists(p):
         os.remove(p)
 
 
 def cleanup(prefix, keep_series=False):
-    """remove the per-second files we do not need"""
     if keep_series:
         return
     for t in TAGS:
-        p = "%s_%s_timeseries.csv" % (prefix, t)
+        p = f"{prefix}_{t}_timeseries.csv"
         if os.path.exists(p):
             os.remove(p)
 
@@ -64,21 +69,10 @@ def part_series():
         print("series: done", sc)
 
 
-def part_static():
-    for lim in [1, 2, 3, 5, 10, 20]:
-        prefix = "results/static%d" % lim
-        fresh(prefix)
-        for sc in ["none", "single", "botnet", "nat"]:
-            for seed in range(1, 11):
-                run(["--scenario", sc, "--seed", str(seed), "--static-limit", str(lim), "--out", prefix])
-        cleanup(prefix)
-        print("static: done limit", lim)
-
-
 def part_memory():
     for width in [4096, 1024]:
         for rate in [1000, 5000, 10000, 20000, 50000, 100000, 200000]:
-            prefix = "results/mem%d_%d" % (width, rate)
+            prefix = f"results/mem{width}_{rate}"
             fresh(prefix)
             run(["--scenario", "spoofed", "--seed", "1", "--attack-rate", str(rate),
                  "--width", str(width), "--out", prefix])
@@ -86,7 +80,7 @@ def part_memory():
         print("memory: done width", width)
 
 
-parts = {"main": part_main, "series": part_series, "static": part_static, "memory": part_memory}
+parts = {"main": part_main, "series": part_series, "memory": part_memory}
 if part == "all":
     for fn in parts.values():
         fn()
