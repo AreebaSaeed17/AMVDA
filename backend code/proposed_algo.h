@@ -129,6 +129,12 @@ private:
         ++windowsCompleted_;
     }
 
+    // Combine Source IP and Destination Port into a single 32-bit sketch key
+    // so multi-session NAT gateways are not penalized as a single flow.
+    uint32_t flowKey(const Packet& p) const {
+        return p.srcIP ^ (static_cast<uint32_t>(p.dstPort) * 2654435761U);
+    }
+
     ProposedParams params_;
     LeakyBucket bucket_;
     CountMinSketch counts_;     // this window's counts
@@ -163,38 +169,36 @@ public:
       bucketDrops_(0) {}
 
     std::string name() const override { return "Proposed (step 2: fixed threshold)"; }
-
-    bool admit(const Packet& p) override {
+bool admit(const Packet& p) override {
         lastPolicyDrop_ = false;
-        // initially there is no way to lockdown a window starting time
-        // when the first pkt arrives, it establishes it
-        if (!started_) {                       
+        if (!started_) {
             windowEnd_ = p.time + params_.windowSize;
             started_ = true;
         }
-        // Close every window that has finished before this packet arrived
         while (p.time >= windowEnd_) {
             endWindow();
             windowEnd_ += params_.windowSize;
         }
 
-        // record this packet in the CURRENT window
-        counts_.add(p.srcIP);                  
+        uint32_t key = flowKey(p);
+        counts_.add(key);
 
-        double score = scores_.estimate(p.srcIP);
-        double prob = inWarmup() ? 0.0 : dropProbability(score);
+        double score = scores_.estimate(key);
+
+        // Congestion gate: only enforce early drops when the queue starts filling (>= 30% capacity)
+        bool congested = (bucket_.size() >= static_cast<size_t>(params_.capacity * 0.30));
+        double prob = (inWarmup() || !congested) ? 0.0 : dropProbability(score);
+
         if (prob > 0.0 && coin_(dropRng_) < prob) {
-            ++policyDrops_;  
-            lastPolicyDrop_ = true;                  
+            ++policyDrops_;
+            lastPolicyDrop_ = true;
             return false;
         }
 
-        // if not dropped by policy, enequeue it
-        // it goes towards the bucket 
-        // still not a gurantee that it will get accepted, could be tail dropped by bucket
-        // hence the security edge case check
-        bool accepted = bucket_.enqueue(p);    
-        if (!accepted) ++bucketDrops_;
+        bool accepted = bucket_.enqueue(p);
+        if (!accepted) {
+            ++bucketDrops_;
+        }
 
         if (accepted && (inWarmup() || !params_.cleanOnly || prob == 0.0)) {
             sampleSum_ += score;
@@ -203,14 +207,22 @@ public:
         return accepted;
     }
 
-
     double dropProbability(double score) const {
-            double T = currentThreshold();
-            if (score <= T) return 0.0;
-            if (score >= 2.0 * T) return params_.maxDropProb;
+        double T = currentThreshold();
+        if (score <= T) {
+            return 0.0;
+        }
+        if (score < 2.0 * T) {
             return params_.maxDropProb * (score - T) / T;
-        
+        }
+        // Extreme flood escalation (> 5T and queue >= 75% full): cap at 0.98
+        // to prevent the remaining 10% from overflowing the buffer.
+        if (score >= 5.0 * T && bucket_.size() >= static_cast<size_t>(params_.capacity * 0.75)) {
+            return 0.98;
+        }
+        return params_.maxDropProb;
     }
+
 
     double currentThreshold() const {
         if (!params_.adaptive) return params_.threshold;
